@@ -1,0 +1,7 @@
+extends:
+  - recommended
+rules:
+  # The API is proprietary; the spec has no license object.
+  info-license: off
+  # Pagination is kept for SDK generators even though no response references it yet.
+  no-unused-components: off

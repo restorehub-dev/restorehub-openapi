@@ -1,0 +1,46 @@
+{
+  "name": "@restorehub/openapi",
+  "version": "1.0.0",
+  "description": "OpenAPI 3.1 spec, Postman collection, webhook and scope reference for the Restore Hub API.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "sync": "node scripts/sync.mjs",
+    "build": "node scripts/build.mjs && git diff --exit-code -- openapi.yaml postman scopes.md || (echo \"Generated files are stale: run npm run build and commit\" && exit 1)",
+    "lint": "redocly lint openapi.json",
+    "typecheck": "node --check scripts/build.mjs && node --check scripts/sync.mjs && node --check scripts/patch-spec.mjs",
+    "test": "node --test test/",
+    "generate": "node scripts/build.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/restorehub-dev/restorehub-openapi.git"
+  },
+  "devDependencies": {
+    "@redocly/cli": "^1.27.0",
+    "yaml": "^2.6.1"
+  },
+  "files": [
+    "openapi.json",
+    "openapi.yaml",
+    "postman",
+    "webhooks.md",
+    "scopes.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "homepage": "https://github.com/restorehub-dev/restorehub-openapi#readme",
+  "keywords": [
+    "restorehub",
+    "openapi",
+    "postman",
+    "discord",
+    "api"
+  ]
+}

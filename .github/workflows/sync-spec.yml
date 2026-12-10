@@ -1,0 +1,38 @@
+name: Sync live spec
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run sync
+      - run: npm run lint
+      - run: npm test
+      - name: Open PR if the live spec changed
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: chore/sync-openapi
+          delete-branch: true
+          commit-message: "chore: sync OpenAPI spec from api.restorehub.net"
+          title: "chore: sync OpenAPI spec from api.restorehub.net"
+          body: |
+            The live spec at https://api.restorehub.net/api/v1/openapi.json changed.
+            `npm run sync` re-applied the corrections in `scripts/patch-spec.mjs` and regenerated
+            `openapi.yaml`, the Postman collection and `scopes.md`.
+
+            Check whether `webhooks.md` needs an update, then bump `version` and tag if this is a release.
+          labels: openapi-sync
