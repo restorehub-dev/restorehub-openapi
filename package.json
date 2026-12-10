@@ -20,7 +20,7 @@
     "url": "git+https://github.com/restorehub-dev/restorehub-openapi.git"
   },
   "devDependencies": {
-    "@redocly/cli": "^1.27.0",
+    "@redocly/cli": "^2.87.0",
     "yaml": "^2.6.1"
   },
   "files": [
