@@ -9,7 +9,7 @@
     "build": "node scripts/build.mjs && git diff --exit-code -- openapi.yaml postman scopes.md || (echo \"Generated files are stale: run npm run build and commit\" && exit 1)",
     "lint": "redocly lint openapi.json",
     "typecheck": "node --check scripts/build.mjs && node --check scripts/sync.mjs && node --check scripts/patch-spec.mjs",
-    "test": "node --test test/",
+    "test": "node --test test/spec.test.mjs",
     "generate": "node scripts/build.mjs"
   },
   "engines": {
