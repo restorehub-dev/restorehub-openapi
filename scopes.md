@@ -23,7 +23,7 @@ Tiers: **read** (safe), **write** (changes config), **destructive** (moves membe
 | `domains:read` | read | `GET /api/v1/servers/{id}/domain` |
 | `firewall:read` | read | `GET /api/v1/servers/{id}/firewall` |
 | `marketplace:read` | read | `GET /api/v1/marketplace/listings`<br>`GET /api/v1/marketplace/orders/{id}`<br>`GET /api/v1/marketplace/listings/mine`<br>`GET /api/v1/marketplace/sales`<br>`GET /api/v1/marketplace/payouts`<br>`GET /api/v1/marketplace/orders`<br>`GET /api/v1/marketplace/reviews`<br>`GET /api/v1/marketplace/payouts/summary` |
-| `members:read` | read | `POST /api/v1/widget/membership`<br>`GET /api/v1/servers/{id}/pulls`<br>`GET /api/v1/servers/{id}/members`<br>`GET /api/v1/pulls/{id}`<br>`GET /api/v1/servers/{id}/members/{memberId}`<br>`GET /api/v1/servers/{id}/members/{memberId}/reconsent-url` |
+| `members:read` | read | `POST /api/v1/widget/membership`<br>`GET /api/v1/servers/{id}/pulls`<br>`GET /api/v1/servers/{id}/members`<br>`GET /api/v1/pulls/{id}`<br>`GET /api/v1/servers/{id}/members/{memberId}`<br>`GET /api/v1/servers/{id}/members/{memberId}/reconsent-url`<br>`POST /api/v1/members/membership` |
 | `oauth-clients:read` | read | `GET /api/v1/servers/{id}/oauth-clients`<br>`GET /api/v1/servers/{id}/oauth-clients/{clientId}` |
 | `panels:read` | read | `GET /api/v1/servers/{id}/panels`<br>`GET /api/v1/servers/{id}/panels/{panelId}` |
 | `servers:read` | read | `GET /api/v1/servers`<br>`GET /api/v1/servers/{id}`<br>`GET /api/v1/servers/{id}/security`<br>`GET /api/v1/servers/{id}/passwords`<br>`GET /api/v1/servers/{id}/discovery` |

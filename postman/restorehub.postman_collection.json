@@ -155,7 +155,7 @@
               "query": [],
               "variable": []
             },
-            "description": "Public — no authentication required."
+            "description": "**Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel=\"deprecation\"`.\n\nPublic — no authentication required."
           }
         },
         {
@@ -185,7 +185,7 @@
               "query": [],
               "variable": []
             },
-            "description": "Public — no authentication required.",
+            "description": "**Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel=\"deprecation\"`.\n\nJWT claims: `sub` user id, `sid` server id, `gid` guild id, `usr` username, `eml` email (scope email), `emv` email verified (Discord's `verified` flag; canonical, `ev` is a deprecated alias), plus `ava`, `gn`, `loc`, `mfa`, `prm`, `fl`, `cre`. `emv` is returned here as `user.emailVerified`.\n\nPublic — no authentication required.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"token\": \"\"\n}",
@@ -224,7 +224,7 @@
               "query": [],
               "variable": []
             },
-            "description": "Public — no authentication required.",
+            "description": "**Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel=\"deprecation\"`.\n\nPublic — no authentication required.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"token\": \"\"\n}",
@@ -263,7 +263,7 @@
               "query": [],
               "variable": []
             },
-            "description": "Public — no authentication required.",
+            "description": "**Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel=\"deprecation\"`.\n\nPublic — no authentication required.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"refreshToken\": \"\",\n  \"serverId\": \"\"\n}",
@@ -299,7 +299,7 @@
               "query": [],
               "variable": []
             },
-            "description": "Identify the user with exactly one of `token` (widget JWT; must belong to one of your servers), `discordUserId`, or `discordUserIds` (batch, max 100). The id modes only find members verified through one of your servers' website widget. Uses the member's stored Discord token (refreshed and re-stored when expired). Roles are read from `GET /users/@me/guilds/{guildId}/member` (needs the `guilds.members.read` scope, enable it under the widget's scopes); otherwise membership comes from `GET /users/@me/guilds` and `roles` is null. A revoked token, invalid_grant, or a missing scope for the requested roles is NOT an error: the result has `needsReconsent: true` and a `reconsentUrl` to send the user to. Discord 429s are waited out (retry_after) up to 10s; past that a single check returns 429 with Retry-After and a batch item gets code RATE_LIMITED. Batches run 3 at a time.\n\nRequired scope: `members:read`\n\nScope: `members:read`",
+            "description": "**Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel=\"deprecation\"`.\n\nAlias of `POST /api/v1/members/membership`. Identify the user with exactly one of `token` (widget JWT; must belong to one of your servers), `discordUserId`, or `discordUserIds` (batch, max 100). The id modes only find members verified through one of your servers' website widget. Uses the member's stored Discord token (refreshed and re-stored when expired). Roles are read from `GET /users/@me/guilds/{guildId}/member` (needs the `guilds.members.read` scope, enable it under the widget's scopes); otherwise membership comes from `GET /users/@me/guilds` and `roles` is null. A revoked token, invalid_grant, or a missing scope for the requested roles is NOT an error: the result has `needsReconsent: true` and a `reconsentUrl` to send the user to. Discord 429s are waited out (retry_after) up to 10s; past that a single check returns 429 with Retry-After and a batch item gets code RATE_LIMITED. Batches run 3 at a time.\n\nRequired scope: `members:read`\n\nScope: `members:read`",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"guildId\": \"\"\n}",
@@ -337,7 +337,7 @@
                 }
               ]
             },
-            "description": "Required scope: `widget:write`\n\nScope: `widget:write`"
+            "description": "**Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel=\"deprecation\"`.\n\nRequired scope: `widget:write`\n\nScope: `widget:write`"
           }
         }
       ]
@@ -1276,7 +1276,7 @@
                 }
               ]
             },
-            "description": "Required scope: `widget:read`\n\nScope: `widget:read`"
+            "description": "**Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel=\"deprecation\"`.\n\nRequired scope: `widget:read`\n\nScope: `widget:read`"
           }
         },
         {
@@ -1316,7 +1316,7 @@
                 }
               ]
             },
-            "description": "Partial update with five required core fields: `isEnabled`, `allowedOrigins`, `buttonText`, `buttonColor` and `buttonTextColor` must always be sent. Other fields are optional, and an omitted one keeps its stored value, except `successRedirectUrl` and `webhookUrl`: omitting them (or sending \"\") clears them to null. Unknown fields are ignored. `isEnabled: true` needs at least one allowed origin unless `nativeVerifyEnabled` is true.\n\n**Dry run:** send `dryRun: true` in the body or `?dryRun=1` to validate without writing. The response is `{ data: { dryRun: true, changes: { <field>: { from, to } } } }`, listing only fields that would change.\n\nRequired scope: `widget:write`\n\nScope: `widget:write`",
+            "description": "**Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel=\"deprecation\"`.\n\nPartial update with five required core fields: `isEnabled`, `allowedOrigins`, `buttonText`, `buttonColor` and `buttonTextColor` must always be sent. Other fields are optional, and an omitted one keeps its stored value, except `successRedirectUrl` and `webhookUrl`: omitting them (or sending \"\") clears them to null. Unknown fields are ignored. `isEnabled: true` needs at least one allowed origin unless `nativeVerifyEnabled` is true.\n\n**Dry run:** send `dryRun: true` in the body or `?dryRun=1` to validate without writing. The response is `{ data: { dryRun: true, changes: { <field>: { from, to } } } }`, listing only fields that would change.\n\nRequired scope: `widget:write`\n\nScope: `widget:write`",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"isEnabled\": false,\n  \"allowedOrigins\": [],\n  \"buttonText\": \"\",\n  \"buttonColor\": \"\",\n  \"buttonTextColor\": \"\"\n}",
@@ -1354,7 +1354,7 @@
                 }
               ]
             },
-            "description": "Creates or replaces the HMAC secret used for X-RestoreHub-Signature. The plaintext is returned only in this response; the old secret stops working immediately.\n\nRequired scope: `widget:write`\n\nScope: `widget:write`"
+            "description": "**Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel=\"deprecation\"`.\n\nCreates or replaces the HMAC secret used for X-RestoreHub-Signature. The plaintext is returned only in this response; the old secret stops working immediately.\n\nRequired scope: `widget:write`\n\nScope: `widget:write`"
           }
         },
         {
@@ -1598,7 +1598,7 @@
                 {
                   "key": "source",
                   "value": "",
-                  "description": "",
+                  "description": "`oauth` = auto-pull on an OAuth-client (Login with Restore Hub) sign-in; `widget` = legacy widget sign-in.",
                   "disabled": true
                 },
                 {
@@ -2074,6 +2074,42 @@
               ]
             },
             "description": "Required scope: `audit:read`\n\nScope: `audit:read`"
+          }
+        },
+        {
+          "name": "Check whether signed-in members are in a Discord guild (and hold roles), live via their OAuth token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/members/membership",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "members",
+                "membership"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "description": "Identify the user with exactly one of `token` (widget JWT; must belong to one of your servers), `discordUserId`, or `discordUserIds` (batch, max 100). The id modes only find members verified through one of your servers from a website (OAuth client or widget). Uses the member's stored Discord token (refreshed and re-stored when expired). Roles are read from `GET /users/@me/guilds/{guildId}/member` (needs the `guilds.members.read` scope, enable it under the widget's scopes); otherwise membership comes from `GET /users/@me/guilds` and `roles` is null. A revoked token, invalid_grant, or a missing scope for the requested roles is NOT an error: the result has `needsReconsent: true` and a `reconsentUrl` to send the user to. Discord 429s are waited out (retry_after) up to 10s; past that a single check returns 429 with Retry-After and a batch item gets code RATE_LIMITED. Batches run 3 at a time.\n\nRequired scope: `members:read`\n\nScope: `members:read`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"guildId\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         }
       ]
@@ -4299,10 +4335,65 @@
                 "oauth2",
                 "authorize"
               ],
-              "query": [],
+              "query": [
+                {
+                  "key": "response_type",
+                  "value": "",
+                  "description": "",
+                  "disabled": false
+                },
+                {
+                  "key": "client_id",
+                  "value": "",
+                  "description": "",
+                  "disabled": false
+                },
+                {
+                  "key": "redirect_uri",
+                  "value": "",
+                  "description": "",
+                  "disabled": false
+                },
+                {
+                  "key": "scope",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "state",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "nonce",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "code_challenge",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "code_challenge_method",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "prompt",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                }
+              ],
               "variable": []
             },
-            "description": "Query: `response_type=code`, `client_id`, `redirect_uri` (exact match), `scope` (space-separated; must include `openid`; supported: openid, profile, email, guilds, offline_access), `state`, `nonce`, `code_challenge` + `code_challenge_method=S256` (required for public clients). The user signs in through the server's Discord verification flow, then is redirected back with `code`.\n\nPublic — no authentication required."
+            "description": "Starts \"Login with Restore Hub\". `client_id` and `redirect_uri` are validated first (exact match against the client's registered URIs); if either is bad the response is a 400 JSON error and nothing redirects. Every later error redirects to `redirect_uri` with `error`, `error_description` and `state`. On success the browser goes to the bound server's hosted verify page (`https://restorehub.net/verify/{discordGuildId}?oauth_request=…`), where the member signs in through that server's Discord app (Turnstile + firewall checks apply). Passing makes them a verified member of that server; they then land on `redirect_uri?code=…&state=…`. The auth request lives 15 minutes; the code is single-use and lives 60 seconds.\n\nPublic — no authentication required."
           }
         },
         {
@@ -4326,7 +4417,7 @@
               "query": [],
               "variable": []
             },
-            "description": "Client auth: `client_secret_basic`, `client_secret_post`, or `none` (public PKCE clients). Returns `access_token`, `id_token` (RS256), `token_type`, `expires_in`, and `refresh_token` when `offline_access` was granted. `sub` is the member's Discord user ID.\n\nPublic — no authentication required."
+            "description": "Body is `application/x-www-form-urlencoded`. Client authentication: `client_secret_basic` (HTTP Basic `client_id:client_secret`), `client_secret_post` (`client_id` + `client_secret` in the body), or `none` for public PKCE clients (`client_id` in the body, no secret). Confidential clients must send a valid secret. `authorization_code`: send `code`, the same `redirect_uri`, and `code_verifier` if a challenge was sent. Codes are single-use; replaying one revokes every token issued to that member for the client. `refresh_token`: refresh tokens rotate (the presented one is revoked, a new one returned). Only issued when `offline_access` was granted; 60-day lifetime. The id_token is RS256 (JWKS at `/api/oauth2/.well-known/jwks.json`), lives 1 hour, and carries `iss`, `sub` (the member's Discord user ID), `aud` (your client_id; each client is bound to one server), `iat`, `exp`, `nonce` (if sent), `discord_id`, `discord_guild_id`, `restorehub_server_id`, `name` + `picture` (profile scope), `email` + `email_verified` (email scope, when Restore Hub holds an email). `guilds` is not in the id_token; call /userinfo with the access token for it.\n\nPublic — no authentication required."
           }
         },
         {
@@ -4350,7 +4441,7 @@
               "query": [],
               "variable": []
             },
-            "description": "Claims: `sub` (Discord user ID), `discord_id`, `discord_guild_id`, `restorehub_server_id`; `name` + `picture` with profile; `email` + `email_verified` with email; `guilds` with guilds.\n\nPublic — no authentication required."
+            "description": "Send `Authorization: Bearer <access_token>`. Claims come from the member's current record, filtered by granted scopes.\n\nPublic — no authentication required."
           }
         },
         {
@@ -4374,7 +4465,7 @@
               "query": [],
               "variable": []
             },
-            "description": "Public — no authentication required."
+            "description": "Body is `application/x-www-form-urlencoded`. Same client authentication as /token (public clients send only `client_id`). Returns 200 once the client authenticates, even if the token was unknown or belongs to another client.\n\nPublic — no authentication required."
           }
         }
       ]
@@ -5642,13 +5733,13 @@
                 {
                   "key": "cursor",
                   "value": "",
-                  "description": "Start after this entry id (`pagination.nextCursor` from the previous page).",
+                  "description": "",
                   "disabled": true
                 },
                 {
                   "key": "actor",
                   "value": "",
-                  "description": "Only entries written by `user` (dashboard) or `api_key:<id>`.",
+                  "description": "",
                   "disabled": true
                 }
               ],
@@ -5690,7 +5781,7 @@
                 {
                   "key": "cursor",
                   "value": "",
-                  "description": "Start after this entry id (`pagination.nextCursor` from the previous page).",
+                  "description": "",
                   "disabled": true
                 }
               ],

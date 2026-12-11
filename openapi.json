@@ -3,7 +3,7 @@
   "info": {
     "title": "Restore Hub API",
     "version": "1.0.0",
-    "description": "# Restore Hub REST API\n\nThe Restore Hub API gives you programmatic access to your Discord servers, members,\nbackups, templates, and billing. All endpoints require an API key in the Authorization\nheader (`Authorization: Bearer rh_...`) except `/public/templates` and `/openapi.json`.\n\n## Authentication\n\nGenerate an API key in your dashboard at `https://restorehub.net/dashboard/api-keys`. Keys are\nissued once and stored as SHA-256 hashes; copy the secret when you create it.\n\n```\ncurl -H \"Authorization: Bearer rh_yourkey\" https://api.restorehub.net/api/v1/account\n```\n\n## Scopes\n\nAPI keys are issued with one or more **scopes**. The wildcard `*` grants access to\nevery endpoint (admin). Most endpoints require a single, narrow scope. The full list:\n\n- `*`\n- `account:read`\n- `account:write`\n- `account:link`\n- `account:delete`\n- `servers:read`\n- `servers:write`\n- `servers:delete`\n- `verify-page:read`\n- `verify-page:write`\n- `widget:read`\n- `widget:write`\n- `members:read`\n- `members:write`\n- `members:mass-verify`\n- `members:massdm`\n- `members:pull`\n- `bots:read`\n- `bots:write`\n- `bots:delete`\n- `backups:read`\n- `backups:write`\n- `backups:restore`\n- `templates:read`\n- `templates:write`\n- `templates:apply`\n- `panels:read`\n- `panels:write`\n- `alerts:read`\n- `alerts:write`\n- `teams:read`\n- `teams:write`\n- `domains:read`\n- `domains:write`\n- `firewall:read`\n- `firewall:write`\n- `whitelist:read`\n- `whitelist:write`\n- `oauth-clients:read`\n- `oauth-clients:write`\n- `blacklist:read`\n- `blacklist:write`\n- `billing:read`\n- `billing:write`\n- `marketplace:read`\n- `marketplace:write`\n- `marketplace:payout`\n- `ads:read`\n- `ads:write`\n- `analytics:read`\n- `audit:read`\n- `discord:read`\n- `upload:write`\n- `api-keys:read`\n- `api-keys:write`\n\n## Errors\n\nError responses are always JSON with an `error` string. Common status codes:\n\n- **401** missing/invalid API key\n- **403** key is missing the required scope, or the plan does not allow the action\n- **404** resource not found or not owned by you\n- **429** rate limit exceeded or cooldown active\n\nPlan and limit errors (403/429) share one shape (`PlanError`):\n`{ error, code, limit?: { name, value, current? }, plan, planSource: \"account\", requiredPlan?, upgradeUrl }`.\nCodes: `PLAN_READ_ONLY`, `FEATURE_NOT_AVAILABLE`, `RATE_LIMITED`, `COOLDOWN_ACTIVE`,\n`MAX_SERVERS_REACHED`, `MAX_BOTS_REACHED`, `MAX_BACKUPS_REACHED`, `PULL_COOLDOWN_ACTIVE`.\n- **400** validation failed (see `details` for Zod issues)\n",
+    "description": "# Restore Hub REST API\n\nThe Restore Hub API gives you programmatic access to your Discord servers, members,\nbackups, templates, and billing. All endpoints require an API key in the Authorization\nheader (`Authorization: Bearer rh_...`) except `/public/templates` and `/openapi.json`.\n\n## Authentication\n\nGenerate an API key in your dashboard at `https://restorehub.net/dashboard/api-keys`. Keys are\nissued once and stored as SHA-256 hashes; copy the secret when you create it.\n\n```\ncurl -H \"Authorization: Bearer rh_yourkey\" https://api.restorehub.net/api/v1/account\n```\n\n## Scopes\n\nAPI keys are issued with one or more **scopes**. The wildcard `*` grants access to\nevery endpoint (admin). Most endpoints require a single, narrow scope. The full list:\n\n- `*`\n- `account:read`\n- `account:write`\n- `account:link`\n- `account:delete`\n- `servers:read`\n- `servers:write`\n- `servers:delete`\n- `verify-page:read`\n- `verify-page:write`\n- `widget:read`\n- `widget:write`\n- `members:read`\n- `members:write`\n- `members:mass-verify`\n- `members:massdm`\n- `members:pull`\n- `bots:read`\n- `bots:write`\n- `bots:delete`\n- `backups:read`\n- `backups:write`\n- `backups:restore`\n- `templates:read`\n- `templates:write`\n- `templates:apply`\n- `panels:read`\n- `panels:write`\n- `alerts:read`\n- `alerts:write`\n- `teams:read`\n- `teams:write`\n- `domains:read`\n- `domains:write`\n- `firewall:read`\n- `firewall:write`\n- `whitelist:read`\n- `whitelist:write`\n- `oauth-clients:read`\n- `oauth-clients:write`\n- `blacklist:read`\n- `blacklist:write`\n- `billing:read`\n- `billing:write`\n- `marketplace:read`\n- `marketplace:write`\n- `marketplace:payout`\n- `ads:read`\n- `ads:write`\n- `analytics:read`\n- `audit:read`\n- `discord:read`\n- `upload:write`\n- `api-keys:read`\n- `api-keys:write`\n\n## Errors\n\nError responses are always JSON with an `error` string. Common status codes:\n\n- **401** missing/invalid API key\n- **403** key is missing the required scope, or the plan does not allow the action\n- **404** resource not found or not owned by you\n- **429** rate limit exceeded or cooldown active\n\nPlan and limit errors (403/429) share one shape (`PlanError`):\n`{ error, code, limit?: { name, value, current? }, plan, planSource: \"account\", requiredPlan?, upgradeUrl }`.\nCodes: `PLAN_READ_ONLY`, `FEATURE_NOT_AVAILABLE`, `RATE_LIMITED`, `COOLDOWN_ACTIVE`,\n`MAX_SERVERS_REACHED`, `MAX_BOTS_REACHED`, `MAX_BACKUPS_REACHED`, `PULL_COOLDOWN_ACTIVE`.\n- **400** validation failed (see `details` for Zod issues)\n\n## Idempotency\n\nSend `Idempotency-Key: <1-255 chars>` on any POST/PUT/PATCH/DELETE to make retries safe. Keys are\nscoped to your API key and kept 24h. A repeat with the same method, path and body replays the first\nstatus and body with `Idempotent-Replayed: true`. The same key with a different request is\n`422 IDEMPOTENCY_KEY_MISMATCH`; a repeat while the first is still running is `409 IDEMPOTENCY_IN_PROGRESS`.\n5xx responses are not stored, so retry those with the same key.\n",
     "contact": {
       "name": "Restore Hub Support",
       "url": "https://restorehub.net"
@@ -169,6 +169,43 @@
               "type": "string"
             }
           },
+          "webhookEvents": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "watchRoleIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "watchGuilds": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "properties": {
+                "guildId": {
+                  "type": "string",
+                  "pattern": "^\\d{17,20}$"
+                },
+                "roleIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^\\d{17,20}$"
+                  },
+                  "maxItems": 50
+                }
+              },
+              "required": [
+                "guildId"
+              ]
+            },
+            "description": "External guilds watched with each member's own OAuth token"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -263,7 +300,11 @@
             "type": "string"
           },
           "inGuild": {
-            "type": "boolean"
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "null = unknown: the member's token can't tell us (revoked, or scopes missing) and needsReconsent is true. Never false just because roles were unreadable."
           },
           "roles": {
             "type": [
@@ -280,7 +321,7 @@
               "boolean",
               "null"
             ],
-            "description": "inGuild and roleIds match (or just inGuild when no roleIds). null when roles were requested but unreadable."
+            "description": "Whether the member is in the guild and holds roleIds (per `match`). null when no roleIds were sent, or when roles were requested but unreadable."
           },
           "checkedAt": {
             "type": "string",
@@ -412,11 +453,11 @@
     },
     {
       "name": "OAuth Provider",
-      "description": "OAuth 2.0 / OIDC authorization server at https://api.restorehub.net/api/oauth2 (sub = Discord user ID)"
+      "description": "Login with Restore Hub: the standard way to sign users into your app. OAuth 2.0 / OIDC authorization server at https://api.restorehub.net/api/oauth2 (discovery: https://api.restorehub.net/.well-known/openid-configuration; sub = Discord user ID)"
     },
     {
       "name": "Widget",
-      "description": "Public widget SSO — JWKS + token verification (no auth)"
+      "description": "DEPRECATED legacy website widget (not maintained, not the proper way). Still works; use OAuth clients (OAuth Provider) instead."
     },
     {
       "name": "Webhooks",
@@ -705,7 +746,7 @@
         "tags": [
           "Widget"
         ],
-        "description": "Public — no authentication required.",
+        "description": "**Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel=\"deprecation\"`.\n\nPublic — no authentication required.",
         "security": [],
         "responses": {
           "200": {
@@ -759,6 +800,7 @@
             }
           }
         },
+        "deprecated": true,
         "operationId": "getWellKnownJwksJson"
       }
     },
@@ -768,7 +810,7 @@
         "tags": [
           "Widget"
         ],
-        "description": "Public — no authentication required.",
+        "description": "**Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel=\"deprecation\"`.\n\nJWT claims: `sub` user id, `sid` server id, `gid` guild id, `usr` username, `eml` email (scope email), `emv` email verified (Discord's `verified` flag; canonical, `ev` is a deprecated alias), plus `ava`, `gn`, `loc`, `mfa`, `prm`, `fl`, `cre`. `emv` is returned here as `user.emailVerified`.\n\nPublic — no authentication required.",
         "security": [],
         "requestBody": {
           "required": true,
@@ -1011,6 +1053,7 @@
             }
           }
         },
+        "deprecated": true,
         "operationId": "postWidgetVerifyToken"
       }
     },
@@ -1020,7 +1063,7 @@
         "tags": [
           "Widget"
         ],
-        "description": "Public — no authentication required.",
+        "description": "**Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel=\"deprecation\"`.\n\nPublic — no authentication required.",
         "security": [],
         "requestBody": {
           "required": true,
@@ -1147,6 +1190,7 @@
             }
           }
         },
+        "deprecated": true,
         "operationId": "postWidgetAccessToken"
       }
     },
@@ -1156,7 +1200,7 @@
         "tags": [
           "Widget"
         ],
-        "description": "Public — no authentication required.",
+        "description": "**Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel=\"deprecation\"`.\n\nPublic — no authentication required.",
         "security": [],
         "requestBody": {
           "required": true,
@@ -1291,6 +1335,7 @@
             }
           }
         },
+        "deprecated": true,
         "operationId": "postWidgetRefreshToken"
       }
     },
@@ -1300,7 +1345,7 @@
         "tags": [
           "Widget"
         ],
-        "description": "Identify the user with exactly one of `token` (widget JWT; must belong to one of your servers), `discordUserId`, or `discordUserIds` (batch, max 100). The id modes only find members verified through one of your servers' website widget. Uses the member's stored Discord token (refreshed and re-stored when expired). Roles are read from `GET /users/@me/guilds/{guildId}/member` (needs the `guilds.members.read` scope, enable it under the widget's scopes); otherwise membership comes from `GET /users/@me/guilds` and `roles` is null. A revoked token, invalid_grant, or a missing scope for the requested roles is NOT an error: the result has `needsReconsent: true` and a `reconsentUrl` to send the user to. Discord 429s are waited out (retry_after) up to 10s; past that a single check returns 429 with Retry-After and a batch item gets code RATE_LIMITED. Batches run 3 at a time.\n\nRequired scope: `members:read`",
+        "description": "**Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel=\"deprecation\"`.\n\nAlias of `POST /api/v1/members/membership`. Identify the user with exactly one of `token` (widget JWT; must belong to one of your servers), `discordUserId`, or `discordUserIds` (batch, max 100). The id modes only find members verified through one of your servers' website widget. Uses the member's stored Discord token (refreshed and re-stored when expired). Roles are read from `GET /users/@me/guilds/{guildId}/member` (needs the `guilds.members.read` scope, enable it under the widget's scopes); otherwise membership comes from `GET /users/@me/guilds` and `roles` is null. A revoked token, invalid_grant, or a missing scope for the requested roles is NOT an error: the result has `needsReconsent: true` and a `reconsentUrl` to send the user to. Discord 429s are waited out (retry_after) up to 10s; past that a single check returns 429 with Retry-After and a batch item gets code RATE_LIMITED. Batches run 3 at a time.\n\nRequired scope: `members:read`",
         "x-scopes": [
           "members:read"
         ],
@@ -1504,7 +1549,21 @@
             }
           }
         },
-        "operationId": "postWidgetMembership"
+        "deprecated": true,
+        "operationId": "postWidgetMembership",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/account": {
@@ -1721,7 +1780,20 @@
             }
           }
         },
-        "operationId": "putAccount"
+        "operationId": "putAccount",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       },
       "delete": {
         "summary": "Delete the authenticated account (requires '*' scope)",
@@ -1822,7 +1894,20 @@
             }
           }
         },
-        "operationId": "deleteAccount"
+        "operationId": "deleteAccount",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/servers": {
@@ -2041,7 +2126,20 @@
             }
           }
         },
-        "operationId": "postServers"
+        "operationId": "postServers",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/servers/{id}": {
@@ -2152,6 +2250,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -2160,7 +2269,30 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "description": "Partial server settings (see ServerSettings in dashboard)"
+                "description": "Partial server settings (see ServerSettings in dashboard)",
+                "properties": {
+                  "autoPullEnabled": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ],
+                    "description": "Auto-pull members into `autoPullTargetGuildId` when they sign in through an OAuth client (or the legacy widget). null = use the widget config value."
+                  },
+                  "autoPullTargetGuildId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Discord guild ID to pull into; null = widget config value"
+                  },
+                  "autoPullRoleId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Role to give on pull; null = widget config value"
+                  }
+                }
               }
             }
           }
@@ -2253,6 +2385,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -2978,6 +3121,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -3171,6 +3325,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -3364,6 +3529,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -3478,6 +3654,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -3613,6 +3800,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -3735,6 +3933,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -3815,7 +4024,7 @@
         "tags": [
           "ServerConfig"
         ],
-        "description": "Required scope: `widget:read`",
+        "description": "**Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel=\"deprecation\"`.\n\nRequired scope: `widget:read`",
         "x-scopes": [
           "widget:read"
         ],
@@ -3903,6 +4112,7 @@
             }
           }
         },
+        "deprecated": true,
         "operationId": "getServersByIdWidget"
       },
       "put": {
@@ -3910,7 +4120,7 @@
         "tags": [
           "ServerConfig"
         ],
-        "description": "Partial update with five required core fields: `isEnabled`, `allowedOrigins`, `buttonText`, `buttonColor` and `buttonTextColor` must always be sent. Other fields are optional, and an omitted one keeps its stored value, except `successRedirectUrl` and `webhookUrl`: omitting them (or sending \"\") clears them to null. Unknown fields are ignored. `isEnabled: true` needs at least one allowed origin unless `nativeVerifyEnabled` is true.\n\n**Dry run:** send `dryRun: true` in the body or `?dryRun=1` to validate without writing. The response is `{ data: { dryRun: true, changes: { <field>: { from, to } } } }`, listing only fields that would change.\n\nRequired scope: `widget:write`",
+        "description": "**Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel=\"deprecation\"`.\n\nPartial update with five required core fields: `isEnabled`, `allowedOrigins`, `buttonText`, `buttonColor` and `buttonTextColor` must always be sent. Other fields are optional, and an omitted one keeps its stored value, except `successRedirectUrl` and `webhookUrl`: omitting them (or sending \"\") clears them to null. Unknown fields are ignored. `isEnabled: true` needs at least one allowed origin unless `nativeVerifyEnabled` is true.\n\n**Dry run:** send `dryRun: true` in the body or `?dryRun=1` to validate without writing. The response is `{ data: { dryRun: true, changes: { <field>: { from, to } } } }`, listing only fields that would change.\n\nRequired scope: `widget:write`",
         "x-scopes": [
           "widget:write"
         ],
@@ -3935,6 +4145,17 @@
               ]
             },
             "description": "Validate and return the diff without saving."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -4093,7 +4314,32 @@
                       "pattern": "^\\d{17,20}$"
                     },
                     "maxItems": 50,
-                    "description": "Roles on the server's own guild that trigger member.role_changed"
+                    "description": "Role ids on the server's own guild that trigger member.role_changed. Roles of other guilds never match: only the server's own guild is polled."
+                  },
+                  "watchGuilds": {
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "guildId": {
+                          "type": "string",
+                          "pattern": "^\\d{17,20}$"
+                        },
+                        "roleIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^\\d{17,20}$"
+                          },
+                          "maxItems": 50
+                        }
+                      },
+                      "required": [
+                        "guildId"
+                      ]
+                    },
+                    "description": "Up to 10 EXTERNAL guilds (unique guildId) to watch for widget-verified members, read about every 30 min with each member's own OAuth token (needs the `guilds` scope; roleIds need `guilds.members.read`). Fires member.joined_guild / left_guild / role_changed with `source: \"member_token\"`. Members without the scope, or with a revoked token, are skipped. First observation is a baseline."
                   },
                   "dryRun": {
                     "type": "boolean",
@@ -4213,6 +4459,7 @@
             }
           }
         },
+        "deprecated": true,
         "operationId": "putServersByIdWidget"
       }
     },
@@ -4222,7 +4469,7 @@
         "tags": [
           "ServerConfig"
         ],
-        "description": "Creates or replaces the HMAC secret used for X-RestoreHub-Signature. The plaintext is returned only in this response; the old secret stops working immediately.\n\nRequired scope: `widget:write`",
+        "description": "**Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel=\"deprecation\"`.\n\nCreates or replaces the HMAC secret used for X-RestoreHub-Signature. The plaintext is returned only in this response; the old secret stops working immediately.\n\nRequired scope: `widget:write`",
         "x-scopes": [
           "widget:write"
         ],
@@ -4234,6 +4481,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -4322,6 +4580,7 @@
             }
           }
         },
+        "deprecated": true,
         "operationId": "postServersByIdWidgetWebhookSecret"
       }
     },
@@ -4350,9 +4609,11 @@
             "schema": {
               "type": "string",
               "enum": [
-                "widget"
+                "widget",
+                "oauth"
               ]
-            }
+            },
+            "description": "`oauth` = auto-pull on an OAuth-client (Login with Restore Hub) sign-in; `widget` = legacy widget sign-in."
           },
           {
             "name": "limit",
@@ -4398,7 +4659,8 @@
                           "source": {
                             "type": "string",
                             "enum": [
-                              "widget"
+                              "widget",
+                              "oauth"
                             ]
                           },
                           "targetGuildId": {
@@ -4517,7 +4779,7 @@
         "tags": [
           "Widget"
         ],
-        "description": "Required scope: `widget:write`",
+        "description": "**Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel=\"deprecation\"`.\n\nRequired scope: `widget:write`",
         "x-scopes": [
           "widget:write"
         ],
@@ -4600,6 +4862,7 @@
             }
           }
         },
+        "deprecated": true,
         "operationId": "getServersByIdWidgetDomainConnectUrl"
       }
     },
@@ -4711,6 +4974,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -4823,6 +5097,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -4943,6 +5228,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -5125,6 +5421,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -5399,7 +5706,20 @@
             }
           }
         },
-        "operationId": "postBots"
+        "operationId": "postBots",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/servers/{id}/members": {
@@ -5528,6 +5848,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -5850,6 +6181,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -6073,6 +6415,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -6353,7 +6706,20 @@
             }
           }
         },
-        "operationId": "postTemplates"
+        "operationId": "postTemplates",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/templates/from-backup": {
@@ -6464,7 +6830,20 @@
             }
           }
         },
-        "operationId": "postTemplatesFromBackup"
+        "operationId": "postTemplatesFromBackup",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/templates/{id}": {
@@ -6575,6 +6954,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -6689,6 +7079,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -6781,6 +7182,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -6984,6 +7396,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -7213,6 +7636,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -7338,6 +7772,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -7438,6 +7883,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -7639,6 +8095,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -7866,6 +8333,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -7989,6 +8467,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -8173,6 +8662,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -8301,6 +8801,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -8422,6 +8933,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -8514,6 +9036,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -8606,6 +9139,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -8814,6 +9358,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -8923,6 +9478,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -9028,6 +9594,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -9120,6 +9697,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -9302,6 +9890,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -9440,6 +10039,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -9622,6 +10232,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -9742,6 +10363,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -9924,6 +10556,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -10170,6 +10813,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -10306,6 +10960,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -10457,7 +11122,7 @@
             }
           }
         },
-        "operationId": "getOauth2WellKnownOpenidConfiguration"
+        "operationId": "getApiOauth2WellKnownOpenidConfiguration"
       }
     },
     "/api/oauth2/.well-known/jwks.json": {
@@ -10537,7 +11202,7 @@
             }
           }
         },
-        "operationId": "getOauth2WellKnownJwksJson"
+        "operationId": "getApiOauth2WellKnownJwksJson"
       }
     },
     "/api/oauth2/authorize": {
@@ -10546,14 +11211,106 @@
         "tags": [
           "OAuth Provider"
         ],
-        "description": "Query: `response_type=code`, `client_id`, `redirect_uri` (exact match), `scope` (space-separated; must include `openid`; supported: openid, profile, email, guilds, offline_access), `state`, `nonce`, `code_challenge` + `code_challenge_method=S256` (required for public clients). The user signs in through the server's Discord verification flow, then is redirected back with `code`.\n\nPublic — no authentication required.",
+        "description": "Starts \"Login with Restore Hub\". `client_id` and `redirect_uri` are validated first (exact match against the client's registered URIs); if either is bad the response is a 400 JSON error and nothing redirects. Every later error redirects to `redirect_uri` with `error`, `error_description` and `state`. On success the browser goes to the bound server's hosted verify page (`https://restorehub.net/verify/{discordGuildId}?oauth_request=…`), where the member signs in through that server's Discord app (Turnstile + firewall checks apply). Passing makes them a verified member of that server; they then land on `redirect_uri?code=…&state=…`. The auth request lives 15 minutes; the code is single-use and lives 60 seconds.\n\nPublic — no authentication required.",
         "security": [],
+        "parameters": [
+          {
+            "name": "response_type",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "code"
+              ]
+            }
+          },
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "OAuth client ID (`rhc_…`). For public clients this is the only identifier you ship (the publishable key)."
+            }
+          },
+          {
+            "name": "redirect_uri",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri",
+              "description": "Must exactly match one of the client's registered redirect URIs."
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "openid",
+              "description": "Space-separated. Must include `openid`. Supported: `openid`, `profile`, `email`, `guilds`, `offline_access`; each must also be allowed on the client."
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Opaque CSRF value, echoed back on the redirect (success and error)."
+            }
+          },
+          {
+            "name": "nonce",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Echoed as the `nonce` claim in the id_token (also on refresh)."
+            }
+          },
+          {
+            "name": "code_challenge",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "PKCE: base64url(SHA-256(code_verifier)). Required for public clients, honoured for confidential ones."
+            }
+          },
+          {
+            "name": "code_challenge_method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "S256"
+              ]
+            }
+          },
+          {
+            "name": "prompt",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Accepted (e.g. `consent`); consent is always forced: every sign-in sends the member to Discord with `prompt=consent` and the server's current scopes, and the newly granted scopes are re-stored. So re-running authorize is the reconsent flow (the OIDC equivalent of the widget's `reconsentUrl`)."
+            }
+          }
+        ],
         "responses": {
           "302": {
-            "description": "Redirect to sign-in or back to redirect_uri"
+            "description": "Redirect to the server's verify page, or back to redirect_uri with `code`+`state`, or `error`+`error_description`+`state`"
+          },
+          "400": {
+            "description": "`invalid_request` (missing client_id/redirect_uri, unregistered redirect_uri) or `invalid_client` (unknown client_id). JSON `{ error, error_description }`."
           }
         },
-        "operationId": "getOauth2Authorize"
+        "operationId": "getApiOauth2Authorize"
       }
     },
     "/api/oauth2/token": {
@@ -10562,78 +11319,134 @@
         "tags": [
           "OAuth Provider"
         ],
-        "description": "Client auth: `client_secret_basic`, `client_secret_post`, or `none` (public PKCE clients). Returns `access_token`, `id_token` (RS256), `token_type`, `expires_in`, and `refresh_token` when `offline_access` was granted. `sub` is the member's Discord user ID.\n\nPublic — no authentication required.",
+        "description": "Body is `application/x-www-form-urlencoded`. Client authentication: `client_secret_basic` (HTTP Basic `client_id:client_secret`), `client_secret_post` (`client_id` + `client_secret` in the body), or `none` for public PKCE clients (`client_id` in the body, no secret). Confidential clients must send a valid secret. `authorization_code`: send `code`, the same `redirect_uri`, and `code_verifier` if a challenge was sent. Codes are single-use; replaying one revokes every token issued to that member for the client. `refresh_token`: refresh tokens rotate (the presented one is revoked, a new one returned). Only issued when `offline_access` was granted; 60-day lifetime. The id_token is RS256 (JWKS at `/api/oauth2/.well-known/jwks.json`), lives 1 hour, and carries `iss`, `sub` (the member's Discord user ID), `aud` (your client_id; each client is bound to one server), `iat`, `exp`, `nonce` (if sent), `discord_id`, `discord_guild_id`, `restorehub_server_id`, `name` + `picture` (profile scope), `email` + `email_verified` (email scope, when Restore Hub holds an email). `guilds` is not in the id_token; call /userinfo with the access token for it.\n\nPublic — no authentication required.",
         "security": [],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Tokens (`Cache-Control: no-store`)",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized — missing or invalid API key",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden — missing required scope (Error) or plan/limit gate (PlanError)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/Error"
+                  "type": "object",
+                  "properties": {
+                    "access_token": {
+                      "type": "string",
+                      "description": "Opaque, 1 hour. Bearer for /userinfo."
                     },
-                    {
-                      "$ref": "#/components/schemas/PlanError"
+                    "token_type": {
+                      "type": "string",
+                      "enum": [
+                        "Bearer"
+                      ]
+                    },
+                    "expires_in": {
+                      "type": "integer",
+                      "example": 3600
+                    },
+                    "id_token": {
+                      "type": "string",
+                      "description": "RS256 JWT, claims above"
+                    },
+                    "scope": {
+                      "type": "string",
+                      "description": "Granted scopes, space-separated"
+                    },
+                    "refresh_token": {
+                      "type": "string",
+                      "description": "Only with offline_access"
                     }
+                  },
+                  "required": [
+                    "access_token",
+                    "token_type",
+                    "expires_in",
+                    "id_token",
+                    "scope"
                   ]
                 }
               }
             }
           },
-          "404": {
-            "description": "Not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "400": {
+            "description": "`invalid_request`, `invalid_grant` (unknown/expired/used code, redirect_uri mismatch, PKCE failure, bad refresh_token) or `unsupported_grant_type`"
           },
-          "429": {
-            "description": "Rate limit exceeded or cooldown active",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlanError"
-                }
+          "401": {
+            "description": "`invalid_client` (unknown client or bad credentials)"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "grant_type": {
+                        "type": "string",
+                        "enum": [
+                          "authorization_code"
+                        ]
+                      },
+                      "code": {
+                        "type": "string"
+                      },
+                      "redirect_uri": {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      "code_verifier": {
+                        "type": "string",
+                        "description": "PKCE verifier (required if code_challenge was sent)"
+                      },
+                      "client_id": {
+                        "type": "string",
+                        "description": "Required unless using HTTP Basic"
+                      },
+                      "client_secret": {
+                        "type": "string",
+                        "description": "client_secret_post only"
+                      }
+                    },
+                    "required": [
+                      "grant_type",
+                      "code",
+                      "redirect_uri"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "grant_type": {
+                        "type": "string",
+                        "enum": [
+                          "refresh_token"
+                        ]
+                      },
+                      "refresh_token": {
+                        "type": "string"
+                      },
+                      "client_id": {
+                        "type": "string",
+                        "description": "Required unless using HTTP Basic"
+                      },
+                      "client_secret": {
+                        "type": "string",
+                        "description": "client_secret_post only"
+                      }
+                    },
+                    "required": [
+                      "grant_type",
+                      "refresh_token"
+                    ]
+                  }
+                ]
               }
             }
           }
         },
-        "operationId": "postOauth2Token"
+        "operationId": "postApiOauth2Token"
       }
     },
     "/api/oauth2/userinfo": {
@@ -10642,78 +11455,75 @@
         "tags": [
           "OAuth Provider"
         ],
-        "description": "Claims: `sub` (Discord user ID), `discord_id`, `discord_guild_id`, `restorehub_server_id`; `name` + `picture` with profile; `email` + `email_verified` with email; `guilds` with guilds.\n\nPublic — no authentication required.",
+        "description": "Send `Authorization: Bearer <access_token>`. Claims come from the member's current record, filtered by granted scopes.\n\nPublic — no authentication required.",
         "security": [],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Claims",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized — missing or invalid API key",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden — missing required scope (Error) or plan/limit gate (PlanError)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/Error"
+                  "type": "object",
+                  "properties": {
+                    "sub": {
+                      "type": "string",
+                      "description": "Discord user ID"
                     },
-                    {
-                      "$ref": "#/components/schemas/PlanError"
+                    "discord_id": {
+                      "type": "string"
+                    },
+                    "discord_guild_id": {
+                      "type": "string",
+                      "description": "The bound server's Discord guild ID"
+                    },
+                    "restorehub_server_id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "profile scope"
+                    },
+                    "picture": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "profile scope; Discord avatar URL"
+                    },
+                    "email": {
+                      "type": "string",
+                      "description": "email scope, when held"
+                    },
+                    "email_verified": {
+                      "type": "boolean",
+                      "description": "email scope; true for Discord-sourced emails"
+                    },
+                    "guilds": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      },
+                      "description": "guilds scope; the member's Discord guilds as fetched at verification"
                     }
+                  },
+                  "required": [
+                    "sub",
+                    "discord_id",
+                    "discord_guild_id",
+                    "restorehub_server_id"
                   ]
                 }
               }
             }
           },
-          "404": {
-            "description": "Not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+          "401": {
+            "description": "`invalid_token` (missing, unknown, revoked or expired), with `WWW-Authenticate`"
           },
-          "429": {
-            "description": "Rate limit exceeded or cooldown active",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlanError"
-                }
-              }
-            }
+          "404": {
+            "description": "`not_found`: the member no longer exists"
           }
         },
-        "operationId": "getOauth2Userinfo"
+        "operationId": "getApiOauth2Userinfo"
       }
     },
     "/api/oauth2/revoke": {
@@ -10722,78 +11532,46 @@
         "tags": [
           "OAuth Provider"
         ],
-        "description": "Public — no authentication required.",
+        "description": "Body is `application/x-www-form-urlencoded`. Same client authentication as /token (public clients send only `client_id`). Returns 200 once the client authenticates, even if the token was unknown or belongs to another client.\n\nPublic — no authentication required.",
         "security": [],
         "responses": {
           "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object"
-                }
-              }
-            }
+            "description": "`{ \"ok\": true }`"
           },
           "400": {
-            "description": "Validation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
+            "description": "`invalid_request` (missing client_id or token)"
           },
           "401": {
-            "description": "Unauthorized — missing or invalid API key",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden — missing required scope (Error) or plan/limit gate (PlanError)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/Error"
-                    },
-                    {
-                      "$ref": "#/components/schemas/PlanError"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit exceeded or cooldown active",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlanError"
-                }
+            "description": "`invalid_client`"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "client_id": {
+                    "type": "string",
+                    "description": "Required unless using HTTP Basic"
+                  },
+                  "client_secret": {
+                    "type": "string",
+                    "description": "Confidential clients using client_secret_post"
+                  }
+                },
+                "required": [
+                  "token"
+                ]
               }
             }
           }
         },
-        "operationId": "postOauth2Revoke"
+        "operationId": "postApiOauth2Revoke"
       }
     },
     "/api/v1/billing/subscription": {
@@ -10996,7 +11774,20 @@
             }
           }
         },
-        "operationId": "postBillingSubscribe"
+        "operationId": "postBillingSubscribe",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/billing/cancel": {
@@ -11078,7 +11869,20 @@
             }
           }
         },
-        "operationId": "postBillingCancel"
+        "operationId": "postBillingCancel",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/billing/deposit": {
@@ -11187,7 +11991,20 @@
             }
           }
         },
-        "operationId": "postBillingDeposit"
+        "operationId": "postBillingDeposit",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/billing/transactions": {
@@ -11587,7 +12404,20 @@
             }
           }
         },
-        "operationId": "postMarketplaceListings"
+        "operationId": "postMarketplaceListings",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/marketplace/orders/{id}": {
@@ -11782,6 +12612,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -11896,6 +12737,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -12239,7 +13091,20 @@
             }
           }
         },
-        "operationId": "postMarketplacePayouts"
+        "operationId": "postMarketplacePayouts",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/ads/campaigns": {
@@ -12436,7 +13301,20 @@
             }
           }
         },
-        "operationId": "postAdsCampaigns"
+        "operationId": "postAdsCampaigns",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/ads/creatives": {
@@ -12554,7 +13432,20 @@
             }
           }
         },
-        "operationId": "postAdsCreatives"
+        "operationId": "postAdsCreatives",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/ads/analytics": {
@@ -12764,7 +13655,20 @@
             }
           }
         },
-        "operationId": "postAdsDeposit"
+        "operationId": "postAdsDeposit",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/account/transfer": {
@@ -12872,7 +13776,20 @@
             }
           }
         },
-        "operationId": "postAccountTransfer"
+        "operationId": "postAccountTransfer",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/account/discord/unlink": {
@@ -12954,7 +13871,20 @@
             }
           }
         },
-        "operationId": "postAccountDiscordUnlink"
+        "operationId": "postAccountDiscordUnlink",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/account/discord/relink": {
@@ -13053,7 +13983,20 @@
             }
           }
         },
-        "operationId": "postAccountDiscordRelink"
+        "operationId": "postAccountDiscordRelink",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/account/verified-emails": {
@@ -13234,7 +14177,20 @@
             }
           }
         },
-        "operationId": "postAccountVerifiedEmails"
+        "operationId": "postAccountVerifiedEmails",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/account/verified-emails/verify": {
@@ -13336,7 +14292,20 @@
             }
           }
         },
-        "operationId": "postAccountVerifiedEmailsVerify"
+        "operationId": "postAccountVerifiedEmailsVerify",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/account/verified-emails/{id}": {
@@ -13357,6 +14326,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -13449,6 +14429,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -13865,6 +14856,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -13965,6 +14967,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -14085,6 +15098,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -14208,6 +15232,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -14315,6 +15350,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -14461,6 +15507,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -14696,18 +15753,18 @@
             "name": "cursor",
             "in": "query",
             "schema": {
-              "type": "string"
-            },
-            "description": "Start after this entry id (`pagination.nextCursor` from the previous page)."
+              "type": "string",
+              "description": "Entry id to start after (cursor pagination; response carries nextCursor)"
+            }
           },
           {
             "name": "actor",
             "in": "query",
             "schema": {
               "type": "string",
-              "pattern": "^(user|api_key:[\\w-]+)$"
-            },
-            "description": "Only entries written by `user` (dashboard) or `api_key:<id>`."
+              "pattern": "^(user|api_key:[\\w-]+)$",
+              "description": "`user` (dashboard) or `api_key:<id>`. Only entries written since actor tracking was added carry it."
+            }
           }
         ],
         "responses": {
@@ -14821,9 +15878,9 @@
             "name": "cursor",
             "in": "query",
             "schema": {
-              "type": "string"
-            },
-            "description": "Start after this entry id (`pagination.nextCursor` from the previous page)."
+              "type": "string",
+              "description": "Entry id to start after (cursor pagination)"
+            }
           }
         ],
         "responses": {
@@ -15104,6 +16161,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -15286,6 +16354,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -15415,6 +16494,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -15538,6 +16628,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -15829,7 +16930,20 @@
             }
           }
         },
-        "operationId": "postBlacklist"
+        "operationId": "postBlacklist",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/blacklist/{id}": {
@@ -15850,6 +16964,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -16032,6 +17157,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -16161,6 +17297,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -16815,6 +17962,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -16933,6 +18091,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -17025,6 +18194,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -17151,6 +18331,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -17515,7 +18706,20 @@
             }
           }
         },
-        "operationId": "postBillingPortal"
+        "operationId": "postBillingPortal",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/billing/resume": {
@@ -17597,7 +18801,20 @@
             }
           }
         },
-        "operationId": "postBillingResume"
+        "operationId": "postBillingResume",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/marketplace/orders": {
@@ -17806,7 +19023,20 @@
             }
           }
         },
-        "operationId": "postMarketplaceOrders"
+        "operationId": "postMarketplaceOrders",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/marketplace/reviews": {
@@ -17909,6 +19139,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -18200,6 +19441,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -18316,6 +19568,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -18408,6 +19671,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -18500,6 +19774,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -19062,6 +20347,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -19184,6 +20480,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -19359,7 +20666,20 @@
             }
           }
         },
-        "operationId": "postUpload"
+        "operationId": "postUpload",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/api-keys/me": {
@@ -19638,7 +20958,20 @@
             }
           }
         },
-        "operationId": "postApiKeys"
+        "operationId": "postApiKeys",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     },
     "/api/v1/api-keys/{id}": {
@@ -19659,6 +20992,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "requestBody": {
@@ -19777,6 +21121,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
           }
         ],
         "responses": {
@@ -19849,6 +21204,232 @@
           }
         },
         "operationId": "deleteApiKeysById"
+      }
+    },
+    "/api/v1/members/membership": {
+      "post": {
+        "summary": "Check whether signed-in members are in a Discord guild (and hold roles), live via their OAuth token",
+        "tags": [
+          "Members"
+        ],
+        "description": "Identify the user with exactly one of `token` (widget JWT; must belong to one of your servers), `discordUserId`, or `discordUserIds` (batch, max 100). The id modes only find members verified through one of your servers from a website (OAuth client or widget). Uses the member's stored Discord token (refreshed and re-stored when expired). Roles are read from `GET /users/@me/guilds/{guildId}/member` (needs the `guilds.members.read` scope, enable it under the widget's scopes); otherwise membership comes from `GET /users/@me/guilds` and `roles` is null. A revoked token, invalid_grant, or a missing scope for the requested roles is NOT an error: the result has `needsReconsent: true` and a `reconsentUrl` to send the user to. Discord 429s are waited out (retry_after) up to 10s; past that a single check returns 429 with Retry-After and a batch item gets code RATE_LIMITED. Batches run 3 at a time.\n\nRequired scope: `members:read`",
+        "x-scopes": [
+          "members:read"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "description": "Widget JWT (verified like /widget/verify-token)."
+                  },
+                  "discordUserId": {
+                    "type": "string",
+                    "pattern": "^\\d{17,20}$"
+                  },
+                  "discordUserIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^\\d{17,20}$"
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  },
+                  "guildId": {
+                    "type": "string",
+                    "pattern": "^\\d{17,20}$",
+                    "description": "Guild to check (any guild, not only your servers)."
+                  },
+                  "roleIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^\\d{17,20}$"
+                    },
+                    "maxItems": 100
+                  },
+                  "match": {
+                    "type": "string",
+                    "enum": [
+                      "any",
+                      "all"
+                    ],
+                    "default": "any",
+                    "description": "any: holds at least one roleId; all: holds every roleId."
+                  }
+                },
+                "required": [
+                  "guildId"
+                ],
+                "oneOf": [
+                  {
+                    "required": [
+                      "token"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "discordUserId"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "discordUserIds"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Single result (token / discordUserId) or `{ results }` for discordUserIds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/MembershipResult"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "results": {
+                          "type": "array",
+                          "items": {
+                            "oneOf": [
+                              {
+                                "$ref": "#/components/schemas/MembershipResult"
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "discordUserId": {
+                                    "type": "string"
+                                  },
+                                  "error": {
+                                    "type": "string"
+                                  },
+                                  "code": {
+                                    "type": "string",
+                                    "enum": [
+                                      "MEMBER_NOT_FOUND",
+                                      "RATE_LIMITED",
+                                      "DISCORD_ERROR"
+                                    ]
+                                  },
+                                  "retryAfterMs": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "discordUserId",
+                                  "error",
+                                  "code"
+                                ]
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "results"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing/invalid API key, or invalid widget JWT (details.code INVALID_TOKEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden — missing required scope (Error) or plan/limit gate (PlanError)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PlanError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Member not found among your widget-verified members",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "API rate limit, or Discord rate limit (honor Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Discord returned an unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postMembersMembership",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Optional. Replays the stored response for 24h (see Idempotency)."
+          }
+        ]
       }
     }
   },
@@ -19928,6 +21509,14 @@
                           "string",
                           "null"
                         ]
+                      },
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "oauth",
+                          "widget"
+                        ],
+                        "description": "Present for website sign-ins: `oauth` (OAuth client) or `widget` (legacy widget)"
                       }
                     },
                     "required": [
@@ -20154,7 +21743,7 @@
     },
     "member.joined_guild": {
       "post": {
-        "summary": "A user joined the server's own guild (detected by polling, up to ~30 min delay)",
+        "summary": "A user joined the server's own guild (bot poller) or a watchGuilds external guild (`source: \"member_token\"`, member's own token). Polled, up to ~30 min delay.",
         "tags": [
           "Webhooks"
         ],
@@ -20212,6 +21801,13 @@
                   "data": {
                     "type": "object",
                     "properties": {
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "member_token"
+                        ],
+                        "description": "Absent for the server's own guild (bot poller); \"member_token\" for a watchGuilds external guild"
+                      },
                       "guildId": {
                         "type": "string",
                         "pattern": "^\\d{17,20}$"
@@ -20256,7 +21852,7 @@
     },
     "member.left_guild": {
       "post": {
-        "summary": "A user left the server's own guild (detected by polling, up to ~30 min delay)",
+        "summary": "A user left the server's own guild (bot poller: only while the server's custom bot is active and can list members, first 10k) or a watchGuilds external guild (`source: \"member_token\"`, widget-verified members with the `guilds` scope only). Polled, up to ~30 min delay.",
         "tags": [
           "Webhooks"
         ],
@@ -20314,6 +21910,13 @@
                   "data": {
                     "type": "object",
                     "properties": {
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "member_token"
+                        ],
+                        "description": "Absent for the server's own guild (bot poller); \"member_token\" for a watchGuilds external guild"
+                      },
                       "guildId": {
                         "type": "string",
                         "pattern": "^\\d{17,20}$"
@@ -20350,7 +21953,7 @@
     },
     "member.role_changed": {
       "post": {
-        "summary": "A watched role (watchRoleIds) was added or removed on the server's own guild (detected by polling)",
+        "summary": "A watched role was added or removed: watchRoleIds on the server's own guild (bot poller), or a watchGuilds[].roleIds role on an external guild (`source: \"member_token\"`, needs `guilds.members.read`). Polled.",
         "tags": [
           "Webhooks"
         ],
@@ -20408,6 +22011,13 @@
                   "data": {
                     "type": "object",
                     "properties": {
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "member_token"
+                        ],
+                        "description": "Absent for the server's own guild (bot poller); \"member_token\" for a watchGuilds external guild"
+                      },
                       "guildId": {
                         "type": "string",
                         "pattern": "^\\d{17,20}$"
@@ -20468,7 +22078,7 @@
     },
     "pull.completed": {
       "post": {
-        "summary": "A bulk pull job (source=job) or one widget auto-pull (source=widget) finished",
+        "summary": "A bulk pull job (source=job) or one sign-in auto-pull (source=oauth for OAuth clients, widget for the legacy widget) finished",
         "tags": [
           "Webhooks"
         ],
@@ -20561,7 +22171,11 @@
                         "type": "object",
                         "properties": {
                           "source": {
-                            "const": "widget"
+                            "type": "string",
+                            "enum": [
+                              "widget",
+                              "oauth"
+                            ]
                           },
                           "discordUserId": {
                             "type": "string",
@@ -20616,7 +22230,7 @@
     },
     "pull.failed": {
       "post": {
-        "summary": "A bulk pull job failed after its last retry, or a widget auto-pull failed",
+        "summary": "A bulk pull job failed after its last retry, or a sign-in auto-pull (source=oauth|widget) failed",
         "tags": [
           "Webhooks"
         ],
@@ -20701,7 +22315,11 @@
                         "type": "object",
                         "properties": {
                           "source": {
-                            "const": "widget"
+                            "type": "string",
+                            "enum": [
+                              "widget",
+                              "oauth"
+                            ]
                           },
                           "discordUserId": {
                             "type": "string",

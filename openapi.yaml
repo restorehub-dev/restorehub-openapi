@@ -93,6 +93,14 @@ info:
     Codes: `PLAN_READ_ONLY`, `FEATURE_NOT_AVAILABLE`, `RATE_LIMITED`, `COOLDOWN_ACTIVE`,
     `MAX_SERVERS_REACHED`, `MAX_BOTS_REACHED`, `MAX_BACKUPS_REACHED`, `PULL_COOLDOWN_ACTIVE`.
     - **400** validation failed (see `details` for Zod issues)
+
+    ## Idempotency
+
+    Send `Idempotency-Key: <1-255 chars>` on any POST/PUT/PATCH/DELETE to make retries safe. Keys are
+    scoped to your API key and kept 24h. A repeat with the same method, path and body replays the first
+    status and body with `Idempotent-Replayed: true`. The same key with a different request is
+    `422 IDEMPOTENCY_KEY_MISMATCH`; a repeat while the first is still running is `409 IDEMPOTENCY_IN_PROGRESS`.
+    5xx responses are not stored, so retry those with the same key.
   contact:
     name: Restore Hub Support
     url: https://restorehub.net
@@ -205,6 +213,32 @@ components:
             - "null"
           items:
             type: string
+        webhookEvents:
+          type: array
+          items:
+            type: string
+        watchRoleIds:
+          type: array
+          items:
+            type: string
+        watchGuilds:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            properties:
+              guildId:
+                type: string
+                pattern: ^\d{17,20}$
+              roleIds:
+                type: array
+                items:
+                  type: string
+                  pattern: ^\d{17,20}$
+                maxItems: 50
+            required:
+              - guildId
+          description: External guilds watched with each member's own OAuth token
         createdAt:
           type: string
           format: date-time
@@ -271,7 +305,10 @@ components:
         discordUserId:
           type: string
         inGuild:
-          type: boolean
+          type:
+            - boolean
+            - "null"
+          description: "null = unknown: the member's token can't tell us (revoked, or scopes missing) and needsReconsent is true. Never false just because roles were unreadable."
         roles:
           type:
             - array
@@ -283,7 +320,7 @@ components:
           type:
             - boolean
             - "null"
-          description: inGuild and roleIds match (or just inGuild when no roleIds). null when roles were requested but unreadable.
+          description: Whether the member is in the guild and holds roleIds (per `match`). null when no roleIds were sent, or when roles were requested but unreadable.
         checkedAt:
           type: string
           format: date-time
@@ -355,9 +392,9 @@ tags:
   - name: ApiKeys
     description: API key CRUD (requires wildcard scope)
   - name: OAuth Provider
-    description: OAuth 2.0 / OIDC authorization server at https://api.restorehub.net/api/oauth2 (sub = Discord user ID)
+    description: "Login with Restore Hub: the standard way to sign users into your app. OAuth 2.0 / OIDC authorization server at https://api.restorehub.net/api/oauth2 (discovery: https://api.restorehub.net/.well-known/openid-configuration; sub = Discord user ID)"
   - name: Widget
-    description: Public widget SSO — JWKS + token verification (no auth)
+    description: DEPRECATED legacy website widget (not maintained, not the proper way). Still works; use OAuth clients (OAuth Provider) instead.
   - name: Webhooks
     description: Signed events POSTed to WidgetConfig.webhookUrl
 paths:
@@ -528,7 +565,10 @@ paths:
       summary: Get the JWKS used to sign widget JWTs (RS256, public)
       tags:
         - Widget
-      description: Public — no authentication required.
+      description: |-
+        **Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel="deprecation"`.
+
+        Public — no authentication required.
       security: []
       responses:
         "200":
@@ -564,13 +604,19 @@ paths:
                         e:
                           type: string
                           description: RSA exponent (base64url)
+      deprecated: true
       operationId: getWellKnownJwksJson
   /api/v1/widget/verify-token:
     post:
       summary: Verify a widget JWT and return the decoded Discord identity
       tags:
         - Widget
-      description: Public — no authentication required.
+      description: |-
+        **Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel="deprecation"`.
+
+        JWT claims: `sub` user id, `sid` server id, `gid` guild id, `usr` username, `eml` email (scope email), `emv` email verified (Discord's `verified` flag; canonical, `ev` is a deprecated alias), plus `ava`, `gn`, `loc`, `mfa`, `prm`, `fl`, `cre`. `emv` is returned here as `user.emailVerified`.
+
+        Public — no authentication required.
       security: []
       requestBody:
         required: true
@@ -733,13 +779,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+      deprecated: true
       operationId: postWidgetVerifyToken
   /api/v1/widget/access-token:
     post:
       summary: Trade a widget JWT for the verified member's Discord OAuth access_token + refresh_token. Requires the server owner to enable 'Share Discord OAuth tokens with widget integrators' in dashboard widget settings.
       tags:
         - Widget
-      description: Public — no authentication required.
+      description: |-
+        **Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel="deprecation"`.
+
+        Public — no authentication required.
       security: []
       requestBody:
         required: true
@@ -821,13 +871,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+      deprecated: true
       operationId: postWidgetAccessToken
   /api/v1/widget/refresh-token:
     post:
       summary: Refresh an expired Discord access_token using a refresh_token previously obtained from /widget/access-token. Proxies through Discord's /oauth2/token endpoint using the server's OAuth credentials (which the integrator doesn't have). Requires scopeAccessTokenShare.
       tags:
         - Widget
-      description: Public — no authentication required.
+      description: |-
+        **Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel="deprecation"`.
+
+        Public — no authentication required.
       security: []
       requestBody:
         required: true
@@ -913,6 +967,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+      deprecated: true
       operationId: postWidgetRefreshToken
   /api/v1/widget/membership:
     post:
@@ -920,7 +975,9 @@ paths:
       tags:
         - Widget
       description: |-
-        Identify the user with exactly one of `token` (widget JWT; must belong to one of your servers), `discordUserId`, or `discordUserIds` (batch, max 100). The id modes only find members verified through one of your servers' website widget. Uses the member's stored Discord token (refreshed and re-stored when expired). Roles are read from `GET /users/@me/guilds/{guildId}/member` (needs the `guilds.members.read` scope, enable it under the widget's scopes); otherwise membership comes from `GET /users/@me/guilds` and `roles` is null. A revoked token, invalid_grant, or a missing scope for the requested roles is NOT an error: the result has `needsReconsent: true` and a `reconsentUrl` to send the user to. Discord 429s are waited out (retry_after) up to 10s; past that a single check returns 429 with Retry-After and a batch item gets code RATE_LIMITED. Batches run 3 at a time.
+        **Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel="deprecation"`.
+
+        Alias of `POST /api/v1/members/membership`. Identify the user with exactly one of `token` (widget JWT; must belong to one of your servers), `discordUserId`, or `discordUserIds` (batch, max 100). The id modes only find members verified through one of your servers' website widget. Uses the member's stored Discord token (refreshed and re-stored when expired). Roles are read from `GET /users/@me/guilds/{guildId}/member` (needs the `guilds.members.read` scope, enable it under the widget's scopes); otherwise membership comes from `GET /users/@me/guilds` and `roles` is null. A revoked token, invalid_grant, or a missing scope for the requested roles is NOT an error: the result has `needsReconsent: true` and a `reconsentUrl` to send the user to. Discord 429s are waited out (retry_after) up to 10s; past that a single check returns 429 with Retry-After and a batch item gets code RATE_LIMITED. Batches run 3 at a time.
 
         Required scope: `members:read`
       x-scopes:
@@ -1045,7 +1102,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+      deprecated: true
       operationId: postWidgetMembership
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/account:
     get:
       summary: Get the authenticated account
@@ -1185,6 +1252,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: putAccount
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
     delete:
       summary: Delete the authenticated account (requires '*' scope)
       tags:
@@ -1245,6 +1321,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: deleteAccount
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/servers:
     get:
       summary: List your servers
@@ -1379,6 +1464,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: postServers
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/servers/{id}:
     get:
       summary: Get a server
@@ -1446,6 +1540,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -1453,6 +1555,22 @@ paths:
             schema:
               type: object
               description: Partial server settings (see ServerSettings in dashboard)
+              properties:
+                autoPullEnabled:
+                  type:
+                    - boolean
+                    - "null"
+                  description: Auto-pull members into `autoPullTargetGuildId` when they sign in through an OAuth client (or the legacy widget). null = use the widget config value.
+                autoPullTargetGuildId:
+                  type:
+                    - string
+                    - "null"
+                  description: Discord guild ID to pull into; null = widget config value
+                autoPullRoleId:
+                  type:
+                    - string
+                    - "null"
+                  description: Role to give on pull; null = widget config value
       responses:
         "200":
           description: OK
@@ -1506,6 +1624,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -1961,6 +2087,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -2075,6 +2209,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -2189,6 +2331,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -2257,6 +2407,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -2339,6 +2497,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -2412,6 +2578,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -2457,7 +2631,10 @@ paths:
       summary: Get widget config (created with defaults on first read)
       tags:
         - ServerConfig
-      description: "Required scope: `widget:read`"
+      description: |-
+        **Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel="deprecation"`.
+
+        Required scope: `widget:read`
       x-scopes:
         - widget:read
       parameters:
@@ -2508,12 +2685,15 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PlanError"
+      deprecated: true
       operationId: getServersByIdWidget
     put:
       summary: Update widget config
       tags:
         - ServerConfig
       description: |-
+        **Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel="deprecation"`.
+
         Partial update with five required core fields: `isEnabled`, `allowedOrigins`, `buttonText`, `buttonColor` and `buttonTextColor` must always be sent. Other fields are optional, and an omitted one keeps its stored value, except `successRedirectUrl` and `webhookUrl`: omitting them (or sending "") clears them to null. Unknown fields are ignored. `isEnabled: true` needs at least one allowed origin unless `nativeVerifyEnabled` is true.
 
         **Dry run:** send `dryRun: true` in the body or `?dryRun=1` to validate without writing. The response is `{ data: { dryRun: true, changes: { <field>: { from, to } } } }`, listing only fields that would change.
@@ -2536,6 +2716,14 @@ paths:
               - "1"
               - "true"
           description: Validate and return the diff without saving.
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -2655,7 +2843,25 @@ paths:
                     type: string
                     pattern: ^\d{17,20}$
                   maxItems: 50
-                  description: Roles on the server's own guild that trigger member.role_changed
+                  description: "Role ids on the server's own guild that trigger member.role_changed. Roles of other guilds never match: only the server's own guild is polled."
+                watchGuilds:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: object
+                    properties:
+                      guildId:
+                        type: string
+                        pattern: ^\d{17,20}$
+                      roleIds:
+                        type: array
+                        items:
+                          type: string
+                          pattern: ^\d{17,20}$
+                        maxItems: 50
+                    required:
+                      - guildId
+                  description: "Up to 10 EXTERNAL guilds (unique guildId) to watch for widget-verified members, read about every 30 min with each member's own OAuth token (needs the `guilds` scope; roleIds need `guilds.members.read`). Fires member.joined_guild / left_guild / role_changed with `source: \"member_token\"`. Members without the scope, or with a revoked token, are skipped. First observation is a baseline."
                 dryRun:
                   type: boolean
                   description: Validate and return the diff without saving
@@ -2724,6 +2930,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PlanError"
+      deprecated: true
       operationId: putServersByIdWidget
   /api/v1/servers/{id}/widget/webhook-secret:
     post:
@@ -2731,6 +2938,8 @@ paths:
       tags:
         - ServerConfig
       description: |-
+        **Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel="deprecation"`.
+
         Creates or replaces the HMAC secret used for X-RestoreHub-Signature. The plaintext is returned only in this response; the old secret stops working immediately.
 
         Required scope: `widget:write`
@@ -2742,6 +2951,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: New secret
@@ -2792,6 +3009,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PlanError"
+      deprecated: true
       operationId: postServersByIdWidgetWebhookSecret
   /api/v1/servers/{id}/pulls:
     get:
@@ -2813,6 +3031,8 @@ paths:
             type: string
             enum:
               - widget
+              - oauth
+          description: "`oauth` = auto-pull on an OAuth-client (Login with Restore Hub) sign-in; `widget` = legacy widget sign-in."
         - name: limit
           in: query
           schema:
@@ -2849,6 +3069,7 @@ paths:
                           type: string
                           enum:
                             - widget
+                            - oauth
                         targetGuildId:
                           type: string
                           pattern: ^\d{17,20}$
@@ -2918,7 +3139,10 @@ paths:
       summary: Build a 1-click Domain Connect apply URL for the requested domain. Returns { supported:false } if the domain's DNS provider does not support Domain Connect — the manual TXT flow remains available.
       tags:
         - Widget
-      description: "Required scope: `widget:write`"
+      description: |-
+        **Deprecated (legacy, not maintained).** The widget keeps working, but it is not the proper way to sign users in: use OAuth clients (Login with Restore Hub, `/api/oauth2`). Responses carry `Deprecation: true` and `Link: <https://restorehub.net/docs/oauth>; rel="deprecation"`.
+
+        Required scope: `widget:write`
       x-scopes:
         - widget:write
       parameters:
@@ -2966,6 +3190,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PlanError"
+      deprecated: true
       operationId: getServersByIdWidgetDomainConnectUrl
   /api/v1/servers/{id}/passwords:
     get:
@@ -3034,6 +3259,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -3101,6 +3334,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -3173,6 +3414,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -3280,6 +3529,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -3443,6 +3700,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: postBots
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/servers/{id}/members:
     get:
       summary: List verified members
@@ -3521,6 +3787,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -3713,6 +3987,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -3848,6 +4130,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -4014,6 +4304,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: postTemplates
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/templates/from-backup:
     post:
       summary: Create a template from an existing backup
@@ -4081,6 +4380,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: postTemplatesFromBackup
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/templates/{id}:
     get:
       summary: Get a template
@@ -4148,6 +4456,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -4216,6 +4532,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -4270,6 +4594,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -4390,6 +4722,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -4527,6 +4867,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -4602,6 +4950,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -4661,6 +5017,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -4780,6 +5144,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -4916,6 +5288,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -4990,6 +5370,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -5098,6 +5486,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -5176,6 +5572,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -5249,6 +5653,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -5303,6 +5715,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -5357,6 +5777,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -5481,6 +5909,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -5546,6 +5982,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -5608,6 +6052,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -5662,6 +6114,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -5769,6 +6229,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -5855,6 +6323,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -5962,6 +6438,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -6034,6 +6518,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -6141,6 +6633,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -6293,6 +6793,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -6378,6 +6886,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -6467,7 +6983,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PlanError"
-      operationId: getOauth2WellKnownOpenidConfiguration
+      operationId: getApiOauth2WellKnownOpenidConfiguration
   /api/oauth2/.well-known/jwks.json:
     get:
       summary: JWKS for id_token signatures (RS256)
@@ -6514,168 +7030,269 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PlanError"
-      operationId: getOauth2WellKnownJwksJson
+      operationId: getApiOauth2WellKnownJwksJson
   /api/oauth2/authorize:
     get:
       summary: Authorization endpoint (code flow, PKCE S256)
       tags:
         - OAuth Provider
       description: |-
-        Query: `response_type=code`, `client_id`, `redirect_uri` (exact match), `scope` (space-separated; must include `openid`; supported: openid, profile, email, guilds, offline_access), `state`, `nonce`, `code_challenge` + `code_challenge_method=S256` (required for public clients). The user signs in through the server's Discord verification flow, then is redirected back with `code`.
+        Starts "Login with Restore Hub". `client_id` and `redirect_uri` are validated first (exact match against the client's registered URIs); if either is bad the response is a 400 JSON error and nothing redirects. Every later error redirects to `redirect_uri` with `error`, `error_description` and `state`. On success the browser goes to the bound server's hosted verify page (`https://restorehub.net/verify/{discordGuildId}?oauth_request=…`), where the member signs in through that server's Discord app (Turnstile + firewall checks apply). Passing makes them a verified member of that server; they then land on `redirect_uri?code=…&state=…`. The auth request lives 15 minutes; the code is single-use and lives 60 seconds.
 
         Public — no authentication required.
       security: []
+      parameters:
+        - name: response_type
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - code
+        - name: client_id
+          in: query
+          required: true
+          schema:
+            type: string
+            description: OAuth client ID (`rhc_…`). For public clients this is the only identifier you ship (the publishable key).
+        - name: redirect_uri
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uri
+            description: Must exactly match one of the client's registered redirect URIs.
+        - name: scope
+          in: query
+          required: false
+          schema:
+            type: string
+            default: openid
+            description: "Space-separated. Must include `openid`. Supported: `openid`, `profile`, `email`, `guilds`, `offline_access`; each must also be allowed on the client."
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+            description: Opaque CSRF value, echoed back on the redirect (success and error).
+        - name: nonce
+          in: query
+          required: false
+          schema:
+            type: string
+            description: Echoed as the `nonce` claim in the id_token (also on refresh).
+        - name: code_challenge
+          in: query
+          required: false
+          schema:
+            type: string
+            description: "PKCE: base64url(SHA-256(code_verifier)). Required for public clients, honoured for confidential ones."
+        - name: code_challenge_method
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - S256
+        - name: prompt
+          in: query
+          required: false
+          schema:
+            type: string
+            description: "Accepted (e.g. `consent`); consent is always forced: every sign-in sends the member to Discord with `prompt=consent` and the server's current scopes, and the newly granted scopes are re-stored. So re-running authorize is the reconsent flow (the OIDC equivalent of the widget's `reconsentUrl`)."
       responses:
         "302":
-          description: Redirect to sign-in or back to redirect_uri
-      operationId: getOauth2Authorize
+          description: Redirect to the server's verify page, or back to redirect_uri with `code`+`state`, or `error`+`error_description`+`state`
+        "400":
+          description: "`invalid_request` (missing client_id/redirect_uri, unregistered redirect_uri) or `invalid_client` (unknown client_id). JSON `{ error, error_description }`."
+      operationId: getApiOauth2Authorize
   /api/oauth2/token:
     post:
       summary: Token endpoint (authorization_code, refresh_token)
       tags:
         - OAuth Provider
       description: |-
-        Client auth: `client_secret_basic`, `client_secret_post`, or `none` (public PKCE clients). Returns `access_token`, `id_token` (RS256), `token_type`, `expires_in`, and `refresh_token` when `offline_access` was granted. `sub` is the member's Discord user ID.
+        Body is `application/x-www-form-urlencoded`. Client authentication: `client_secret_basic` (HTTP Basic `client_id:client_secret`), `client_secret_post` (`client_id` + `client_secret` in the body), or `none` for public PKCE clients (`client_id` in the body, no secret). Confidential clients must send a valid secret. `authorization_code`: send `code`, the same `redirect_uri`, and `code_verifier` if a challenge was sent. Codes are single-use; replaying one revokes every token issued to that member for the client. `refresh_token`: refresh tokens rotate (the presented one is revoked, a new one returned). Only issued when `offline_access` was granted; 60-day lifetime. The id_token is RS256 (JWKS at `/api/oauth2/.well-known/jwks.json`), lives 1 hour, and carries `iss`, `sub` (the member's Discord user ID), `aud` (your client_id; each client is bound to one server), `iat`, `exp`, `nonce` (if sent), `discord_id`, `discord_guild_id`, `restorehub_server_id`, `name` + `picture` (profile scope), `email` + `email_verified` (email scope, when Restore Hub holds an email). `guilds` is not in the id_token; call /userinfo with the access token for it.
 
         Public — no authentication required.
       security: []
       responses:
         "200":
-          description: OK
+          description: "Tokens (`Cache-Control: no-store`)"
           content:
             application/json:
               schema:
                 type: object
+                properties:
+                  access_token:
+                    type: string
+                    description: Opaque, 1 hour. Bearer for /userinfo.
+                  token_type:
+                    type: string
+                    enum:
+                      - Bearer
+                  expires_in:
+                    type: integer
+                    example: 3600
+                  id_token:
+                    type: string
+                    description: RS256 JWT, claims above
+                  scope:
+                    type: string
+                    description: Granted scopes, space-separated
+                  refresh_token:
+                    type: string
+                    description: Only with offline_access
+                required:
+                  - access_token
+                  - token_type
+                  - expires_in
+                  - id_token
+                  - scope
         "400":
-          description: Validation failed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+          description: "`invalid_request`, `invalid_grant` (unknown/expired/used code, redirect_uri mismatch, PKCE failure, bad refresh_token) or `unsupported_grant_type`"
         "401":
-          description: Unauthorized — missing or invalid API key
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Forbidden — missing required scope (Error) or plan/limit gate (PlanError)
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - $ref: "#/components/schemas/Error"
-                  - $ref: "#/components/schemas/PlanError"
-        "404":
-          description: Not found
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
-          description: Rate limit exceeded or cooldown active
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PlanError"
-      operationId: postOauth2Token
+          description: "`invalid_client` (unknown client or bad credentials)"
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              oneOf:
+                - type: object
+                  properties:
+                    grant_type:
+                      type: string
+                      enum:
+                        - authorization_code
+                    code:
+                      type: string
+                    redirect_uri:
+                      type: string
+                      format: uri
+                    code_verifier:
+                      type: string
+                      description: PKCE verifier (required if code_challenge was sent)
+                    client_id:
+                      type: string
+                      description: Required unless using HTTP Basic
+                    client_secret:
+                      type: string
+                      description: client_secret_post only
+                  required:
+                    - grant_type
+                    - code
+                    - redirect_uri
+                - type: object
+                  properties:
+                    grant_type:
+                      type: string
+                      enum:
+                        - refresh_token
+                    refresh_token:
+                      type: string
+                    client_id:
+                      type: string
+                      description: Required unless using HTTP Basic
+                    client_secret:
+                      type: string
+                      description: client_secret_post only
+                  required:
+                    - grant_type
+                    - refresh_token
+      operationId: postApiOauth2Token
   /api/oauth2/userinfo:
     get:
       summary: UserInfo (Bearer access_token)
       tags:
         - OAuth Provider
       description: |-
-        Claims: `sub` (Discord user ID), `discord_id`, `discord_guild_id`, `restorehub_server_id`; `name` + `picture` with profile; `email` + `email_verified` with email; `guilds` with guilds.
+        Send `Authorization: Bearer <access_token>`. Claims come from the member's current record, filtered by granted scopes.
 
         Public — no authentication required.
       security: []
       responses:
         "200":
-          description: OK
+          description: Claims
           content:
             application/json:
               schema:
                 type: object
-        "400":
-          description: Validation failed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+                properties:
+                  sub:
+                    type: string
+                    description: Discord user ID
+                  discord_id:
+                    type: string
+                  discord_guild_id:
+                    type: string
+                    description: The bound server's Discord guild ID
+                  restorehub_server_id:
+                    type: string
+                  name:
+                    type: string
+                    description: profile scope
+                  picture:
+                    type:
+                      - string
+                      - "null"
+                    description: profile scope; Discord avatar URL
+                  email:
+                    type: string
+                    description: email scope, when held
+                  email_verified:
+                    type: boolean
+                    description: email scope; true for Discord-sourced emails
+                  guilds:
+                    type: array
+                    items:
+                      type: object
+                    description: guilds scope; the member's Discord guilds as fetched at verification
+                required:
+                  - sub
+                  - discord_id
+                  - discord_guild_id
+                  - restorehub_server_id
         "401":
-          description: Unauthorized — missing or invalid API key
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Forbidden — missing required scope (Error) or plan/limit gate (PlanError)
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - $ref: "#/components/schemas/Error"
-                  - $ref: "#/components/schemas/PlanError"
+          description: "`invalid_token` (missing, unknown, revoked or expired), with `WWW-Authenticate`"
         "404":
-          description: Not found
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
-          description: Rate limit exceeded or cooldown active
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PlanError"
-      operationId: getOauth2Userinfo
+          description: "`not_found`: the member no longer exists"
+      operationId: getApiOauth2Userinfo
   /api/oauth2/revoke:
     post:
       summary: Revoke an access or refresh token (RFC 7009)
       tags:
         - OAuth Provider
-      description: Public — no authentication required.
+      description: |-
+        Body is `application/x-www-form-urlencoded`. Same client authentication as /token (public clients send only `client_id`). Returns 200 once the client authenticates, even if the token was unknown or belongs to another client.
+
+        Public — no authentication required.
       security: []
       responses:
         "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
+          description: '`{ "ok": true }`'
         "400":
-          description: Validation failed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+          description: "`invalid_request` (missing client_id or token)"
         "401":
-          description: Unauthorized — missing or invalid API key
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Forbidden — missing required scope (Error) or plan/limit gate (PlanError)
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - $ref: "#/components/schemas/Error"
-                  - $ref: "#/components/schemas/PlanError"
-        "404":
-          description: Not found
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
-          description: Rate limit exceeded or cooldown active
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PlanError"
-      operationId: postOauth2Revoke
+          description: "`invalid_client`"
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                client_id:
+                  type: string
+                  description: Required unless using HTTP Basic
+                client_secret:
+                  type: string
+                  description: Confidential clients using client_secret_post
+              required:
+                - token
+      operationId: postApiOauth2Revoke
   /api/v1/billing/subscription:
     get:
       summary: Get current subscription
@@ -6802,6 +7419,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: postBillingSubscribe
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/billing/cancel:
     post:
       summary: Cancel subscription at period end
@@ -6850,6 +7476,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: postBillingCancel
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/billing/deposit:
     post:
       summary: Deposit credit (Stripe or OxaPay)
@@ -6916,6 +7551,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: postBillingDeposit
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/billing/transactions:
     get:
       summary: List billing transactions
@@ -7154,6 +7798,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: postMarketplaceListings
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/marketplace/orders/{id}:
     get:
       summary: Get an order
@@ -7270,6 +7923,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -7338,6 +7999,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -7540,6 +8209,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: postMarketplacePayouts
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/ads/campaigns:
     get:
       summary: List ad campaigns
@@ -7659,6 +8337,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: postAdsCampaigns
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/ads/creatives:
     post:
       summary: Upload an ad creative
@@ -7732,6 +8419,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: postAdsCreatives
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/ads/analytics:
     get:
       summary: Full ad analytics — overview, daily, byCountry, byDevice, byServer, byCampaign, hourly
@@ -7858,6 +8554,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: postAdsDeposit
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/account/transfer:
     post:
       summary: Transfer the account to another email (requires '*' scope)
@@ -7923,6 +8628,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: postAccountTransfer
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/account/discord/unlink:
     post:
       summary: Unlink the linked Discord account
@@ -7971,6 +8685,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: postAccountDiscordUnlink
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/account/discord/relink:
     post:
       summary: Get a Discord OAuth URL to re-grant guilds scope
@@ -8030,6 +8753,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: postAccountDiscordRelink
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/account/verified-emails:
     get:
       summary: List the user's verified alert-recipient emails
@@ -8137,6 +8869,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: postAccountVerifiedEmails
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/account/verified-emails/verify:
     post:
       summary: Confirm an email-verification token sent to the email
@@ -8198,6 +8939,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: postAccountVerifiedEmailsVerify
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/account/verified-emails/{id}:
     delete:
       summary: Remove a verified email from the registry
@@ -8212,6 +8962,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -8266,6 +9024,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -8529,6 +9295,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -8588,6 +9362,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -8663,6 +9445,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: Pulled
@@ -8736,6 +9526,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -8799,6 +9597,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -8889,6 +9695,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -9030,13 +9844,13 @@ paths:
           in: query
           schema:
             type: string
-          description: Start after this entry id (`pagination.nextCursor` from the previous page).
+            description: Entry id to start after (cursor pagination; response carries nextCursor)
         - name: actor
           in: query
           schema:
             type: string
             pattern: ^(user|api_key:[\w-]+)$
-          description: Only entries written by `user` (dashboard) or `api_key:<id>`.
+            description: "`user` (dashboard) or `api_key:<id>`. Only entries written since actor tracking was added carry it."
       responses:
         "200":
           description: OK
@@ -9105,7 +9919,7 @@ paths:
           in: query
           schema:
             type: string
-          description: Start after this entry id (`pagination.nextCursor` from the previous page).
+            description: Entry id to start after (cursor pagination)
       responses:
         "200":
           description: OK
@@ -9271,6 +10085,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -9378,6 +10200,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -9457,6 +10287,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -9532,6 +10370,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -9705,6 +10551,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: postBlacklist
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/blacklist/{id}:
     delete:
       summary: Delete an account-level blacklist entry
@@ -9719,6 +10574,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -9826,6 +10689,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -9904,6 +10775,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -10288,6 +11167,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -10360,6 +11247,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -10414,6 +11309,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -10492,6 +11395,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -10705,6 +11616,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: postBillingPortal
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/billing/resume:
     post:
       summary: Resume a cancelled subscription
@@ -10753,6 +11673,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: postBillingResume
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/marketplace/orders:
     get:
       summary: Order history (buyer or seller)
@@ -10877,6 +11806,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: postMarketplaceOrders
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/marketplace/reviews:
     get:
       summary: Reviews left on your listings
@@ -10939,6 +11877,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -11112,6 +12058,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -11182,6 +12136,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -11236,6 +12198,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -11290,6 +12260,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -11621,6 +12599,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -11695,6 +12681,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -11797,6 +12791,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: postUpload
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/api-keys/me:
     get:
       summary: Describe the calling API key
@@ -11966,6 +12969,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: postApiKeys
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
   /api/v1/api-keys/{id}:
     put:
       summary: Update an API key (requires '*' wildcard scope; cannot modify the key in use)
@@ -11980,6 +12992,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       requestBody:
         required: true
         content:
@@ -12051,6 +13071,14 @@ paths:
           required: true
           schema:
             type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
       responses:
         "200":
           description: OK
@@ -12091,6 +13119,147 @@ paths:
               schema:
                 $ref: "#/components/schemas/PlanError"
       operationId: deleteApiKeysById
+  /api/v1/members/membership:
+    post:
+      summary: Check whether signed-in members are in a Discord guild (and hold roles), live via their OAuth token
+      tags:
+        - Members
+      description: |-
+        Identify the user with exactly one of `token` (widget JWT; must belong to one of your servers), `discordUserId`, or `discordUserIds` (batch, max 100). The id modes only find members verified through one of your servers from a website (OAuth client or widget). Uses the member's stored Discord token (refreshed and re-stored when expired). Roles are read from `GET /users/@me/guilds/{guildId}/member` (needs the `guilds.members.read` scope, enable it under the widget's scopes); otherwise membership comes from `GET /users/@me/guilds` and `roles` is null. A revoked token, invalid_grant, or a missing scope for the requested roles is NOT an error: the result has `needsReconsent: true` and a `reconsentUrl` to send the user to. Discord 429s are waited out (retry_after) up to 10s; past that a single check returns 429 with Retry-After and a batch item gets code RATE_LIMITED. Batches run 3 at a time.
+
+        Required scope: `members:read`
+      x-scopes:
+        - members:read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                token:
+                  type: string
+                  description: Widget JWT (verified like /widget/verify-token).
+                discordUserId:
+                  type: string
+                  pattern: ^\d{17,20}$
+                discordUserIds:
+                  type: array
+                  items:
+                    type: string
+                    pattern: ^\d{17,20}$
+                  minItems: 1
+                  maxItems: 100
+                guildId:
+                  type: string
+                  pattern: ^\d{17,20}$
+                  description: Guild to check (any guild, not only your servers).
+                roleIds:
+                  type: array
+                  items:
+                    type: string
+                    pattern: ^\d{17,20}$
+                  maxItems: 100
+                match:
+                  type: string
+                  enum:
+                    - any
+                    - all
+                  default: any
+                  description: "any: holds at least one roleId; all: holds every roleId."
+              required:
+                - guildId
+              oneOf:
+                - required:
+                    - token
+                - required:
+                    - discordUserId
+                - required:
+                    - discordUserIds
+      responses:
+        "200":
+          description: Single result (token / discordUserId) or `{ results }` for discordUserIds
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/MembershipResult"
+                  - type: object
+                    properties:
+                      results:
+                        type: array
+                        items:
+                          oneOf:
+                            - $ref: "#/components/schemas/MembershipResult"
+                            - type: object
+                              properties:
+                                discordUserId:
+                                  type: string
+                                error:
+                                  type: string
+                                code:
+                                  type: string
+                                  enum:
+                                    - MEMBER_NOT_FOUND
+                                    - RATE_LIMITED
+                                    - DISCORD_ERROR
+                                retryAfterMs:
+                                  type: integer
+                              required:
+                                - discordUserId
+                                - error
+                                - code
+                    required:
+                      - results
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Missing/invalid API key, or invalid widget JWT (details.code INVALID_TOKEN)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Forbidden — missing required scope (Error) or plan/limit gate (PlanError)
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/Error"
+                  - $ref: "#/components/schemas/PlanError"
+        "404":
+          description: Member not found among your widget-verified members
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: API rate limit, or Discord rate limit (honor Retry-After)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: Discord returned an unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      operationId: postMembersMembership
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          description: Optional. Replays the stored response for 24h (see Idempotency).
 webhooks:
   member.verified:
     post:
@@ -12148,6 +13317,12 @@ webhooks:
                       type:
                         - string
                         - "null"
+                    source:
+                      type: string
+                      enum:
+                        - oauth
+                        - widget
+                      description: "Present for website sign-ins: `oauth` (OAuth client) or `widget` (legacy widget)"
                   required:
                     - memberId
                     - discordUserId
@@ -12298,7 +13473,7 @@ webhooks:
       operationId: webhookMemberTokenRevoked
   member.joined_guild:
     post:
-      summary: A user joined the server's own guild (detected by polling, up to ~30 min delay)
+      summary: "A user joined the server's own guild (bot poller) or a watchGuilds external guild (`source: \"member_token\"`, member's own token). Polled, up to ~30 min delay."
       tags:
         - Webhooks
       parameters:
@@ -12341,6 +13516,11 @@ webhooks:
                 data:
                   type: object
                   properties:
+                    source:
+                      type: string
+                      enum:
+                        - member_token
+                      description: Absent for the server's own guild (bot poller); "member_token" for a watchGuilds external guild
                     guildId:
                       type: string
                       pattern: ^\d{17,20}$
@@ -12368,7 +13548,7 @@ webhooks:
       operationId: webhookMemberJoinedGuild
   member.left_guild:
     post:
-      summary: A user left the server's own guild (detected by polling, up to ~30 min delay)
+      summary: "A user left the server's own guild (bot poller: only while the server's custom bot is active and can list members, first 10k) or a watchGuilds external guild (`source: \"member_token\"`, widget-verified members with the `guilds` scope only). Polled, up to ~30 min delay."
       tags:
         - Webhooks
       parameters:
@@ -12411,6 +13591,11 @@ webhooks:
                 data:
                   type: object
                   properties:
+                    source:
+                      type: string
+                      enum:
+                        - member_token
+                      description: Absent for the server's own guild (bot poller); "member_token" for a watchGuilds external guild
                     guildId:
                       type: string
                       pattern: ^\d{17,20}$
@@ -12432,7 +13617,7 @@ webhooks:
       operationId: webhookMemberLeftGuild
   member.role_changed:
     post:
-      summary: A watched role (watchRoleIds) was added or removed on the server's own guild (detected by polling)
+      summary: "A watched role was added or removed: watchRoleIds on the server's own guild (bot poller), or a watchGuilds[].roleIds role on an external guild (`source: \"member_token\"`, needs `guilds.members.read`). Polled."
       tags:
         - Webhooks
       parameters:
@@ -12475,6 +13660,11 @@ webhooks:
                 data:
                   type: object
                   properties:
+                    source:
+                      type: string
+                      enum:
+                        - member_token
+                      description: Absent for the server's own guild (bot poller); "member_token" for a watchGuilds external guild
                     guildId:
                       type: string
                       pattern: ^\d{17,20}$
@@ -12514,7 +13704,7 @@ webhooks:
       operationId: webhookMemberRoleChanged
   pull.completed:
     post:
-      summary: A bulk pull job (source=job) or one widget auto-pull (source=widget) finished
+      summary: A bulk pull job (source=job) or one sign-in auto-pull (source=oauth for OAuth clients, widget for the legacy widget) finished
       tags:
         - Webhooks
       parameters:
@@ -12581,7 +13771,10 @@ webhooks:
                     - type: object
                       properties:
                         source:
-                          const: widget
+                          type: string
+                          enum:
+                            - widget
+                            - oauth
                         discordUserId:
                           type: string
                           pattern: ^\d{17,20}$
@@ -12614,7 +13807,7 @@ webhooks:
       operationId: webhookPullCompleted
   pull.failed:
     post:
-      summary: A bulk pull job failed after its last retry, or a widget auto-pull failed
+      summary: A bulk pull job failed after its last retry, or a sign-in auto-pull (source=oauth|widget) failed
       tags:
         - Webhooks
       parameters:
@@ -12675,7 +13868,10 @@ webhooks:
                     - type: object
                       properties:
                         source:
-                          const: widget
+                          type: string
+                          enum:
+                            - widget
+                            - oauth
                         discordUserId:
                           type: string
                           pattern: ^\d{17,20}$
